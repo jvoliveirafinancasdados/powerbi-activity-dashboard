@@ -18,7 +18,50 @@ business logic, model and DAX are the original work.
 │   ├── PBI_orders.xlsx     # ~1,660 orders, Jan–Nov 2024
 │   ├── PBI_items.xlsx      # line items (beer, nab, soda, liquor)
 │   └── PBI_targets.xlsx    # monthly targets by city/category
-└── (optional) powerbi-activity-dashboard.pbix   # add your own build
+└── (# Power BI Activity Dashboard
+
+Portfolio project built from anonymized sales activity data.
+
+## Files
+
+- `PBI_users.xlsx`
+- `PBI_orders.xlsx`
+- `PBI_targets.xlsx`
+- `data/PBI_items.xlsx`
+
+## Model and analysis
+
+The dataset contains users, orders, targets, and product items. Validate table grain and key uniqueness before building relationships or comparing actuals with monthly targets.
+
+Suggested report views include revenue and order count over time, performance by city and product category, and actuals compared with targets.
+
+## Data quality notes
+
+- `item_id` is repeated in the items table; check join cardinality to avoid inflating totals.
+- City labels are inconsistent, and some city values are missing.
+- Some items have no category.
+- Target amounts vary widely; confirm the units before calculating attainment.
+
+## Rebuild in Power BI Desktop
+
+1. Download the four Excel workbooks.
+2. Import each workbook with **Get data → Excel**.
+3. Check types, nulls, keys, and table grain in Power Query.
+4. Create and validate relationships, then add measures and report pages.
+
+## Anonymization
+
+Identifiers were remapped while the table structure was preserved. Real city names, dates, categories, revenue, and targets remain in the data.
+
+## Author
+
+**João Victor Oliveira** — Data Analyst
+GitHub: https://github.com/jvoliveirafinancasdados
+
+## License
+
+The repository includes an MIT license. Check the source terms before reusing the underlying dataset.
+optional) powerbi-activity-dashboard.pbix   # add your own build
 ```
 
 ## Data model (star schema)
