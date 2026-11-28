@@ -4,9 +4,7 @@ Interactive sales-activity dashboard built in Power BI, published as a portfolio
 All data has been **anonymized** (IDs remapped, company name removed) — the underlying
 business logic, model and DAX are the original work.
 
-> **Status:** portfolio / case study. The original Power BI file (`.pbix`) is not included
-> because it comes from a confidential hiring case (AB InBev / Bees take-home test).
-> The anonymized dataset below lets you rebuild or explore the model freely.
+
 
 ## What's in this repo
 
