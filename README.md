@@ -1,120 +1,59 @@
-# Power BI Activity Dashboard — Portfolio
+# Atividade comercial no Power BI
 
-Interactive sales-activity dashboard built in Power BI, published as a portfolio piece.
-All data has been **anonymized** (IDs remapped, company name removed) — the underlying
-business logic, model and DAX are the original work.
+**Business Intelligence · Modelagem dimensional · Qualidade de dados**
 
+Como comparar receita e metas comerciais quando as planilhas têm granularidades diferentes? Este estudo usa dados anonimizados de pedidos, usuários, produtos e metas. O repositório inclui o [relatório para Power BI Desktop](./Main.pbix) e as quatro planilhas de origem.
 
+## Resultado verificável
 
-## What's in this repo
+| Verificação nas planilhas | Resultado |
+| --- | ---: |
+| Pedidos únicos, de 2 jan. a 10 nov. de 2024 | 1.660 |
+| Linhas após um join direto de pedidos e itens pelo ID de produto | 2.691 |
+| Registros de item / IDs de item distintos | 413 / 314 |
+| Registros de item sem categoria | 5 |
 
-```
-.
-├── README.md
-├── data/
-│   ├── PBI_users.xlsx      # 8 sales reps / users
-│   ├── PBI_orders.xlsx     # ~1,660 orders, Jan–Nov 2024
-│   ├── PBI_items.xlsx      # line items (beer, nab, soda, liquor)
-│   └── PBI_targets.xlsx    # monthly targets by city/category
-└── (# Power BI Activity Dashboard
+O join ampliou a contagem de linhas em **62,1%**, com os mesmos 1.660 pedidos distintos. Isso cria risco de somar receita mais de uma vez. A auditoria encontrou 99 IDs de item repetidos e nenhum com mais de uma categoria preenchida distinta.
 
-Portfolio project built from anonymized sales activity data.
+## Decisões e indicadores
 
-## Files
+- Manter a receita na granularidade do pedido e validar a consolidação dos itens por ID antes do relacionamento.
+- Padronizar SP/São Paulo e RJ/Rio de Janeiro e identificar registros sem cidade.
+- Validar unidade e vigência antes de calcular atingimento. A planilha tem uma meta mensal por usuário, sem coluna de competência.
+- Indicadores de referência no Power BI incluem receita, total de pedidos, ticket médio e atingimento após a validação das metas.
 
-- `PBI_users.xlsx`
-- `PBI_orders.xlsx`
-- `PBI_targets.xlsx`
-- `data/PBI_items.xlsx`
+## Arquivos
 
-## Model and analysis
+| Arquivo | Conteúdo |
+| --- | --- |
+| [Main.pbix](./Main.pbix) | Relatório Power BI Desktop |
+| [PBI_orders.xlsx](./PBI_orders.xlsx) | Pedidos, receita, produto, usuário e data |
+| [PBI_users.xlsx](./PBI_users.xlsx) | Usuários, cidades e categorias |
+| [PBI_items.xlsx](./data/PBI_items.xlsx) | Itens e categorias |
+| [PBI_targets.xlsx](./PBI_targets.xlsx) | Metas, usuário, cidade e categoria |
 
-The dataset contains users, orders, targets, and product items. Validate table grain and key uniqueness before building relationships or comparing actuals with monthly targets.
+## Reproduzir a auditoria em SQL
 
-Suggested report views include revenue and order count over time, performance by city and product category, and actuals compared with targets.
+Importe as planilhas de pedidos e itens em SQLite como `orders` e `items`, mantendo os nomes das colunas e representando categorias vazias por `NULL`.
 
-## Data quality notes
+```sql
+SELECT COUNT(*) AS linhas_origem, COUNT(DISTINCT order_id) AS pedidos_unicos
+FROM orders;
 
-- `item_id` is repeated in the items table; check join cardinality to avoid inflating totals.
-- City labels are inconsistent, and some city values are missing.
-- Some items have no category.
-- Target amounts vary widely; confirm the units before calculating attainment.
+SELECT COUNT(*) AS registros, COUNT(DISTINCT item_id) AS ids_distintos,
+       COUNT(*) - COUNT(category) AS categorias_vazias
+FROM items;
 
-## Rebuild in Power BI Desktop
+SELECT COUNT(*) AS linhas_apos_join, COUNT(DISTINCT o.order_id) AS pedidos_unicos
+FROM orders AS o
+LEFT JOIN items AS i ON o.product_id = i.item_id;
 
-1. Download the four Excel workbooks.
-2. Import each workbook with **Get data → Excel**.
-3. Check types, nulls, keys, and table grain in Power Query.
-4. Create and validate relationships, then add measures and report pages.
-
-## Anonymization
-
-Identifiers were remapped while the table structure was preserved. Real city names, dates, categories, revenue, and targets remain in the data.
-
-## Author
-
-**João Victor Oliveira** — Data Analyst
-GitHub: https://github.com/jvoliveirafinancasdados
-
-## License
-
-The repository includes an MIT license. Check the source terms before reusing the underlying dataset.
-optional) powerbi-activity-dashboard.pbix   # add your own build
+SELECT item_id
+FROM items
+GROUP BY item_id
+HAVING COUNT(DISTINCT category) > 1;
 ```
 
-## Data model (star schema)
+Para reconstruir no Power BI Desktop, importe as quatro planilhas pelo Power Query, confira tipos e chaves, valide os relacionamentos e só então adicione as medidas DAX. Os identificadores foram remapeados e o nome da organização foi removido. Consulte a [licença do código](./LICENSE) e os termos da fonte antes de reutilizar os dados.
 
-```
-users (dim) ──┐
-              ├── orders (fact) ── items (dim/bridge)
-targets (fact)┘
-```
-
-- **users** — sales reps, city, region
-- **orders** — order header: date, user, city, status
-- **items** — line items: product, category, quantity, revenue
-- **targets** — monthly targets by city & category
-
-## Key KPIs (DAX)
-
-- Total revenue, orders, units
-- Revenue vs. target (% attainment)
-- Average ticket, items per order
-- Top products / categories / reps
-- Monthly trend and YoY growth
-- City-level performance (São Paulo, Rio de Janeiro, Campinas)
-
-## Data-governance findings (the "so what")
-
-The dataset was intentionally kept **as-is** to showcase data-quality work:
-
-1. **items.item_id is not unique** (~413 rows / ~231 distinct IDs) — a direct join inflates
-   revenue by category. Fix: aggregate items before joining, or use a composite key.
-2. **Inconsistent city naming** — "São Paulo" vs "SP", "Rio de Janeiro" vs "RJ", plus nulls.
-   Fix: a standardization table or Power Query Text.Proper + replace.
-3. **Null category** in ~1.2% of items — excluded from category KPIs or bucketed as "Other".
-4. **Target scale inconsistency** (300 to 150,000) — normalize units before attainment %.
-
-## How to use
-
-1. Download the four .xlsx files from data/.
-2. Open Power BI Desktop (free) → Get Data → Excel → load all four.
-3. Build the star schema above and the DAX measures.
-4. (Optional) Publish to your own Power BI workspace.
-
-## Anonymization notes
-
-- user_id, item_id/product_id, order_id remapped to sequential ranges.
-- Company name and original identifiers removed.
-- Revenue, dates, categories, cities and targets kept (they are the substance of the dashboard).
-- City names kept real (São Paulo, Rio de Janeiro, Campinas) — generic, non-confidential.
-
-## Author
-
-**João Victor Oliveira** — Data Analyst (Power BI, SQL, Python)
-- GitHub: https://github.com/jvoliveirafinancasdados
-- LinkedIn: (add your profile URL)
-
-## License
-
-MIT — free to use, adapt and share. Attribution appreciated.
+[Portfólio de João Victor Oliveira](https://github.com/jvoliveirafinancasdados)
